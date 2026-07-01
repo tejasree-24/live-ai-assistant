@@ -1,2 +1,15 @@
+# Environment variables (API keys)
 .env
+
+# Python
+__pycache__/
+*.pyc
+venv/
+env/
+
+# Memory / personal data
 memory.json
+
+# OS junk
+.DS_Store
+Thumbs.db
