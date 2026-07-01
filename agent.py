@@ -2,7 +2,7 @@ import os
 from dotenv import load_dotenv
 import google.generativeai as genai
 from tavily import TavilyClient
-from memory import load_history, save_history   # new import
+from memory import list_conversations, load_conversation, save_conversation, new_chat_id
 
 load_dotenv()
 genai.configure(api_key=os.getenv("GEMINI_API_KEY"))
@@ -15,7 +15,7 @@ def web_search(query: str) -> str:
     return str(results)
 
 model = genai.GenerativeModel(
-    "gemini-flash-latest",
+    "gemini-2.5-flash",
     tools=[web_search],
     system_instruction=(
         "You are a live AI assistant with access to a web_search tool. "
@@ -34,10 +34,17 @@ model = genai.GenerativeModel(
     )
 )
 
-# Load old conversation and start chat with it
-past_history = load_history()
+# Resume the most recently updated conversation, or start a new one if none exist
+conversations = list_conversations()
+if conversations:
+    chat_id = conversations[0]["id"]
+    past_data = load_conversation(chat_id)
+else:
+    chat_id = new_chat_id()
+    past_data = {"messages": []}
+
 gemini_format_history = [
-    {"role": m["role"], "parts": [m["text"]]} for m in past_history
+    {"role": m["role"], "parts": [m["text"]]} for m in past_data["messages"]
 ]
 chat = model.start_chat(
     history=gemini_format_history,
@@ -49,9 +56,9 @@ print("AI: Hi! I remember our past conversations. Type 'exit' to quit.")
 while True:
     user_input = input("You: ")
     if user_input.lower() == "exit":
-        save_history(chat)   # save before quitting
+        save_conversation(chat_id, chat)   # save before quitting
         print("AI: Saved our conversation. Bye!")
         break
     response = chat.send_message(user_input)
     print("AI:", response.text)
-    save_history(chat)   # also save after every message, so nothing's lost if it crashes
+    save_conversation(chat_id, chat)   # also save after every message, so nothing's lost if it crashes

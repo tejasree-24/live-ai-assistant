@@ -8,8 +8,11 @@ venv/
 env/
 
 # Memory / personal data
-memory.json
+chat_history/
 
 # OS junk
 .DS_Store
 Thumbs.db
+
+
+.claude/
